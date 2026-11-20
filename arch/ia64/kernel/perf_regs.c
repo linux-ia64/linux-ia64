@@ -237,7 +237,15 @@ u64 ia64_perf_output_ustack(struct perf_output_handle *handle,
 	krbs = (unsigned long *)current + IA64_RBS_OFFSET / 8;
 	rbs_bot = current->thread.rbs_bot;
 
-	if (bspstore_addr < rbs_bot || bspstore_addr > urbs_end) {
+	/*
+	 * User space can move its RBS below rbs_bot (sigaltstack,
+	 * makecontext).  rbs_bot is only a clamp, and a faulting user chunk
+	 * is dumped as zeros, so just drop the clamp then.
+	 */
+	if (bspstore_addr < rbs_bot)
+		rbs_bot = 0;
+
+	if (bspstore_addr > urbs_end) {
 		WARN_ON_ONCE(1);
 		return 0;
 	}
