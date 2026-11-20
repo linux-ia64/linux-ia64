@@ -301,6 +301,29 @@ static int find_proc_info(unw_addr_space_t as, unw_word_t ip, unw_proc_info_t *p
 	di.u.rti.table_len = info.table_len;
 
 	ret = unw_search_ia64_unwind_table(as, ip, &di, pi, need_unwind_info, arg);
+
+	/*
+	 * libunwind sets pi->format last, after reading the personality
+	 * routine of a function with an EH or UH handler from gp + offset.
+	 * gp is 0 here, so that read fails, and libunwind (at least 1.8.3)
+	 * then returns 0 with pi->format left alone.  In a new cursor that is
+	 * 0, UNW_INFO_FORMAT_DYNAMIC, and the parser takes the malloc'd
+	 * descriptor bytes for a unw_dyn_info_t and follows garbage pointers.
+	 * Set the format and gp here; perf needs neither the handler nor the
+	 * LSDA.
+	 */
+	if (!ret) {
+		pi->format = di.format;
+		pi->gp = di.gp;
+	} else {
+		/*
+		 * On a failed descriptor read libunwind frees pi->unwind_info
+		 * but leaves the pointer set.  Drop it, so nothing can use or
+		 * free it again.  (On a failed handler read the buffer is
+		 * still live and leaks; that needs a broken DSO.)
+		 */
+		pi->unwind_info = 0;
+	}
 out:
 	map__put(map);
 	return ret;
