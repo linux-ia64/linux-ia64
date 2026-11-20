@@ -461,6 +461,8 @@ copy_thread(struct task_struct *p, const struct kernel_clone_args *args)
 		child_ptregs->ar_bspstore = user_stack_base;
 		child_ptregs->ar_rnat = 0;
 		child_ptregs->loadrs = 0;
+		/* The child's RBS starts at the base of its own stack. */
+		p->thread.rbs_bot = user_stack_base;
 	}
 	child_stack->ar_bspstore = child_rbs + rbs_size;
 	child_stack->b0 = (unsigned long) &ia64_ret_from_clone;
