@@ -20,7 +20,7 @@ u64 perf_reg_abi(struct task_struct *tsk)
 	return PERF_SAMPLE_REGS_ABI_64;
 }
 
-int perf_reg_validate(u64 mask)
+int perf_reg_validate(u64 mask, bool simd_enabled)
 {
 	if (!mask)
 		return -EINVAL;
